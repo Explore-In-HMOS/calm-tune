@@ -8,7 +8,12 @@ export class MediaTools {
     name: resourceManager.Resource): Promise<PixelMap> {
     let resourceMgr = context.resourceManager;
     let fileData: Uint8Array = await resourceMgr.getMediaContent(name);
-    return await image.createImageSource(fileData.buffer as ArrayBuffer).createPixelMap();
+    const imageSource: image.ImageSource = image.createImageSource(fileData.buffer as ArrayBuffer);
+    try {
+      return await imageSource.createPixelMap();
+    } finally {
+      await imageSource.release();
+    }
   }
 
   private static fill(value: number): string {
