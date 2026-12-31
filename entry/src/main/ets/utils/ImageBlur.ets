@@ -1,18 +1,24 @@
 import { image } from '@kit.ImageKit';
 import { effectKit } from '@kit.ArkGraphics2D';
 
-export function ImageBlur(imageBuffer: ArrayBuffer): Promise<image.PixelMap> {
-  return new Promise((resolve) => {
-    let imageSource = image.createImageSource(imageBuffer);
-    imageSource.createPixelMap().then(async (pixelMap: image.PixelMap) => {
-      let radius = 8;
-      let headFilter = effectKit.createEffect(pixelMap);
-      if (headFilter != null) {
-        headFilter.blur(radius);
-      }
-      headFilter.getEffectPixelMap().then(imageData => {
-        resolve(imageData);
-      })
-    })
-  })
+export async function ImageBlur(imageBuffer: ArrayBuffer): Promise<image.PixelMap> {
+  const imageSource: image.ImageSource = image.createImageSource(imageBuffer);
+  let pixelMap: image.PixelMap;
+  try {
+    pixelMap = await imageSource.createPixelMap();
+  } finally {
+    await imageSource.release();
+  }
+
+  let blurred: image.PixelMap | undefined = undefined;
+  try {
+    const headFilter: effectKit.Filter = effectKit.createEffect(pixelMap);
+    headFilter.blur(8);
+    blurred = await headFilter.getEffectPixelMap();
+    return blurred;
+  } finally {
+    if (pixelMap !== blurred) {
+      await pixelMap.release();
+    }
+  }
 }
